@@ -9,7 +9,7 @@ enum Error {
   #[error("Wrong HTTP status code: {0}")]
   BadHttpResult(u16),
   #[error(transparent)]
-  IO(#[from] io::Error),
+  Io(#[from] io::Error),
   #[error(transparent)]
   Reqwest(#[from] reqwest::Error),
 }
@@ -54,12 +54,12 @@ fn write_to_disk(path: &str, data: Vec<String>) -> Result<(), io::Error> {
   Ok(())
 }
 
-fn main() -> Result<(), Error> {
+fn main() -> anyhow::Result<()> {
   println!("Trending names:");
   let names = trending()?;
   for name in &names {
       println!("  - {name}");
   }
-  write_to_disk("trending.txt", names)?;
+  write_to_disk("/trending.txt", names)?;
   Ok(())
 }

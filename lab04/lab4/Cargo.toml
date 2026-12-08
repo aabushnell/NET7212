@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+anyhow = "1.0.105"
 regex = "1.13.2"
 reqwest = { version = "0.13.5", features = ["blocking"] }
 thiserror = "2.0.21"
