@@ -6,7 +6,7 @@ use reqwest::Client;
 
 async fn retrieve(client: &Client, language: &str) -> eyre::Result<usize> {
   Ok(client
-    .get(format!("https://net7212.rfc1149.net/wikipedia/{language}"))
+    .get(format!("http://127.0.0.1:3000/wikipedia/{language}"))
     .send().await?
     .error_for_status()?
     .bytes().await?
