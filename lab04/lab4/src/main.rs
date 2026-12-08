@@ -1,24 +1,15 @@
 use std::collections::HashSet;
-use std::io;
+use std::io::Write;
 
+use eyre::Context;
 use regex::Regex;
 use reqwest::StatusCode;
 
-#[derive(Debug, thiserror::Error)]
-enum Error {
-  #[error("Wrong HTTP status code: {0}")]
-  BadHttpResult(u16),
-  #[error(transparent)]
-  Io(#[from] io::Error),
-  #[error(transparent)]
-  Reqwest(#[from] reqwest::Error),
-}
-
-fn get(url: &str) -> Result<String, Error> {
+fn get(url: &str) -> eyre::Result<String> {
   let resp = reqwest::blocking::get(url)?;
   match resp.status() {
     StatusCode::OK => Ok(resp.text()?),
-    s => Err(Error::BadHttpResult(s.as_u16())),
+    s => eyre::bail!("Wrong HTTP status code: {0}", s),
   }
 }
 
@@ -31,14 +22,15 @@ fn extract_names(s: &str) -> HashSet<String> {
   matches
 }
 
-fn names(url: &str) -> Result<HashSet<String>, Error> {
-  let text = get(url)?;
+fn names(url: &str) -> eyre::Result<HashSet<String>> {
+  let text = get(url)
+    .context(format!("Unable to fetch content of {url}"))?;
   Ok(extract_names(&text))
 }
 
-fn trending() -> Result<Vec<String>, Error> {
+fn trending() -> eyre::Result<Vec<String>> {
   let h1 = names("https://www.mediapart.fr")?;
-  let h2 = names("https://www.lemonde.fr")?;
+  let h2 = names("https://www.lemode.fr")?;
 
   Ok(h1.intersection(&h2)
     .map(|i| String::from(i.as_str()))
@@ -46,15 +38,19 @@ fn trending() -> Result<Vec<String>, Error> {
   )
 }
 
-fn write_to_disk(path: &str, data: Vec<String>) -> Result<(), io::Error> {
-  let mut content = data.join("\n");
-  content.push('\n');
-
-  std::fs::write(path, content)?;
+fn write_to_disk(path: &str, data: Vec<String>) -> eyre::Result<()> {
+  let mut f = std::fs::File::create(path)
+    .context(format!("Unable to create file: {path}"))?;
+  for ln in data {
+    f.write_all(format!("{ln}\n").as_bytes())
+      .context(format!("Error while writing to {path}"))?;
+  }
   Ok(())
 }
 
-fn main() -> anyhow::Result<()> {
+fn main() -> eyre::Result<()> {
+  color_eyre::install()?;
+
   println!("Trending names:");
   let names = trending()?;
   for name in &names {
