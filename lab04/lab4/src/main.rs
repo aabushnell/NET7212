@@ -4,23 +4,14 @@ use std::io;
 use regex::Regex;
 use reqwest::StatusCode;
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 enum Error {
-  Reqwest(reqwest::Error),
+  #[error("Wrong HTTP status code: {0}")]
   BadHttpResult(u16),
-  IO(io::Error),
-}
-
-impl From<reqwest::Error> for Error {
-  fn from(e: reqwest::Error) -> Self {
-    Self::Reqwest(e)
-  }
-}
-
-impl From<io::Error> for Error {
-  fn from(e: io::Error) -> Self {
-    Self::IO(e)
-  }
+  #[error(transparent)]
+  IO(#[from] io::Error),
+  #[error(transparent)]
+  Reqwest(#[from] reqwest::Error),
 }
 
 fn get(url: &str) -> Result<String, Error> {
