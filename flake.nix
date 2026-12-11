@@ -24,7 +24,7 @@
           inherit (pkgs.lib) optionals optionalString;
           inherit (pkgs.stdenv.hostPlatform) isLinux isDarwin;
 
-          rust = fenix.packages.${system}.stable.toolchain;
+          rust = fenix.packages.${system}.complete.toolchain;
         in
         {
           default = pkgs.mkShell {
